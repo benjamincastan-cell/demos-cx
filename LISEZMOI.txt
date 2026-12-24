@@ -1,0 +1,67 @@
+DÉMOS GENESYS SUR GITHUB PAGES
+==============================
+
+Une seule adresse pour toutes vos démos. Vous choisissez le site et le widget
+Genesys selon le client, sans changer d'adresse.
+
+
+CONTENU DU DOSSIER
+------------------
+index.html      Page d'accueil : ouvre la démo par défaut, ou la page de choix
+config.json     La liste des sites et des widgets, et la démo par défaut
+widget.js       Charge le widget Genesys choisi (inclus par chaque site)
+sites/          Les sites de démo (banque-fictiva.html pour commencer)
+
+
+MISE EN LIGNE (une seule fois)
+------------------------------
+1. github.com > + > New repository > nom "demos-cx" > Public > Create repository
+2. Add file > Upload files > glissez TOUT le contenu de ce dossier
+   (index.html, config.json, widget.js et le dossier sites) > Commit changes
+3. Settings > Pages > Source : Deploy from a branch > main / (root) > Save
+4. Après 1 à 2 minutes, l'adresse s'affiche : https://VOTRE-IDENTIFIANT.github.io/demos-cx/
+5. Genesys : si le déploiement Messenger limite les domaines autorisés,
+   ajoutez https://VOTRE-IDENTIFIANT.github.io
+
+
+LES ADRESSES À CONNAÎTRE
+------------------------
+.../demos-cx/                                  Démo par défaut (définie dans config.json)
+.../demos-cx/?choisir                          Page pour choisir site + widget et copier le lien
+.../demos-cx/?site=banque-fictiva&widget=banque-fictiva-web   Démo précise
+
+
+CHANGER LA DÉMO PAR DÉFAUT (avant un rendez-vous client)
+--------------------------------------------------------
+Dans GitHub, ouvrez config.json > crayon > modifiez "siteParDefaut" et
+"widgetParDefaut" > Commit changes. En ligne en 1 minute environ.
+
+
+AJOUTER UN WIDGET (nouveau déploiement Messenger)
+-------------------------------------------------
+1. Ouvrez .../demos-cx/?choisir, partie "Ajouter un widget"
+2. Collez le code du déploiement Genesys, donnez un nom, cliquez "Générer le bloc"
+3. Copiez le bloc obtenu dans la liste "widgets" de config.json
+   (séparez-le du bloc précédent par une virgule) > Commit changes
+
+
+AJOUTER UN SITE
+---------------
+1. Dans le <head> du nouveau site, mettez cette ligne À LA PLACE de tout code Genesys :
+      <script src="../widget.js"></script>
+2. Déposez le fichier dans le dossier sites/ (Add file > Upload files)
+3. Ajoutez-le dans la liste "sites" de config.json, par exemple :
+      { "id": "assurance-exemple", "nom": "Assurance Exemple", "fichier": "sites/assurance-exemple.html" }
+
+
+EN CAS DE PROBLÈME
+------------------
+- Page "config.json illisible" : une virgule ou un guillemet manque dans config.json.
+  Vérifiez le fichier sur https://jsonlint.com avant de l'enregistrer.
+- Le widget n'apparaît pas : domaine non autorisé dans le déploiement Messenger,
+  ou mauvais deploymentId. Ouvrez la console du navigateur (Cmd+Option+J) :
+  widget.js y indique le widget chargé ou l'erreur.
+- Ce dossier ne fonctionne pas en double-cliquant sur index.html (fichier local) :
+  il doit être servi par GitHub Pages, ou par le lanceur sur votre Mac.
+
+Rappel : le dépôt est public. N'y mettez jamais de mot de passe ni de clé d'API.

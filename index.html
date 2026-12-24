@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Démos Genesys</title>
+<style>
+  :root { --navy:#14284B; --gold:#C9A24A; --line:#d9dde5; --soft:#f3f5f9; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: Arial, Helvetica, sans-serif; color:#1d2533; background:var(--soft); }
+  main { max-width:720px; margin:48px auto; padding:0 20px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:28px; margin-bottom:20px; }
+  h1 { color:var(--navy); font-size:24px; margin:0 0 6px; }
+  h2 { color:var(--navy); font-size:18px; margin:0 0 12px; }
+  p { line-height:1.5; margin:0 0 14px; }
+  label { display:block; font-weight:600; margin:16px 0 6px; }
+  select, input, textarea { width:100%; padding:10px; border:1px solid var(--line); border-radius:6px; font-size:15px; font-family:inherit; }
+  textarea { min-height:110px; font-family: Menlo, Consolas, monospace; font-size:13px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; margin-top:20px; }
+  button { background:var(--navy); color:#fff; border:0; border-radius:6px; padding:11px 18px; font-size:15px; cursor:pointer; }
+  button.light { background:var(--soft); color:var(--navy); border:1px solid var(--line); }
+  .muted { color:#5b6577; font-size:14px; }
+  code { background:var(--soft); padding:1px 5px; border-radius:4px; }
+  #msg { min-height:20px; margin-top:12px; font-size:14px; }
+</style>
+</head>
+<body>
+<main id="app"><p class="muted">Chargement…</p></main>
+
+<script>
+(function () {
+  var app = document.getElementById('app');
+  var p = new URLSearchParams(location.search);
+  var choisir = p.has('choisir');
+
+  fetch('config.json', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (cfg) {
+      if (!choisir) return ouvrir(cfg, p.get('site'), p.get('widget'));
+      afficherChoix(cfg);
+    })
+    .catch(function () {
+      app.innerHTML = '<div class="card"><h1>config.json illisible</h1><p>Vérifiez que le fichier existe et que son contenu est un JSON valide (virgules, guillemets).</p></div>';
+    });
+
+  function trouver(liste, id) { return (liste || []).filter(function (x) { return x.id === id; })[0]; }
+
+  // Redirige vers le site choisi, en transmettant le widget à widget.js
+  function ouvrir(cfg, siteId, widgetId) {
+    var site = trouver(cfg.sites, siteId || cfg.siteParDefaut);
+    if (!site) { app.innerHTML = '<div class="card"><h1>Site introuvable</h1><p>Aucun site « ' + (siteId || cfg.siteParDefaut) + ' » dans config.json.</p></div>'; return; }
+    var url = site.fichier + (widgetId ? '?widget=' + encodeURIComponent(widgetId) : '');
+    location.replace(url);
+  }
+
+  function options(liste, choisi) {
+    return (liste || []).map(function (x) {
+      return '<option value="' + x.id + '"' + (x.id === choisi ? ' selected' : '') + '>' + x.nom + '</option>';
+    }).join('');
+  }
+
+  // Page de préparation : /?choisir
+  function afficherChoix(cfg) {
+    app.innerHTML =
+      '<div class="card"><h1>Préparer une démo</h1>' +
+      '<p class="muted">Choisissez le site et le widget, puis ouvrez la démo ou copiez son lien. ' +
+      'L\'adresse sans paramètre ouvre la démo par défaut définie dans <code>config.json</code>.</p>' +
+      '<label for="site">Site</label><select id="site">' + options(cfg.sites, cfg.siteParDefaut) + '</select>' +
+      '<label for="widget">Widget Genesys</label><select id="widget">' + options(cfg.widgets, cfg.widgetParDefaut) + '</select>' +
+      '<div class="row"><button id="go">Ouvrir la démo</button><button class="light" id="copy">Copier le lien</button></div>' +
+      '<div id="msg" role="status"></div></div>' +
+
+      '<div class="card"><h2>Ajouter un widget</h2>' +
+      '<p class="muted">Collez le code du déploiement Messenger (Admin → Message → Messenger Deployments → votre déploiement). ' +
+      'Le bloc à ajouter dans la liste <code>"widgets"</code> de <code>config.json</code> s\'affiche dessous.</p>' +
+      '<label for="nom">Nom du widget</label><input id="nom" placeholder="Assurance Exemple Web">' +
+      '<label for="snippet">Code du déploiement</label><textarea id="snippet" placeholder="&lt;script type=&quot;text/javascript&quot; ...&gt;"></textarea>' +
+      '<div class="row"><button class="light" id="conv">Générer le bloc</button></div>' +
+      '<label for="out">Bloc à copier dans config.json</label><textarea id="out" readonly></textarea></div>';
+
+    var $ = function (id) { return document.getElementById(id); };
+    function lien() {
+      var u = new URL(location.href.split('?')[0]);
+      u.searchParams.set('site', $('site').value);
+      u.searchParams.set('widget', $('widget').value);
+      return u.toString();
+    }
+    $('go').onclick = function () { location.href = lien(); };
+    $('copy').onclick = function () {
+      var l = lien();
+      (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject())
+        .then(function () { $('msg').textContent = 'Lien copié : ' + l; })
+        .catch(function () { $('msg').textContent = l; });
+    };
+    $('conv').onclick = function () {
+      var s = $('snippet').value;
+      var env = (s.match(/environment:\s*['"]([^'"]+)['"]/) || [])[1];
+      var dep = (s.match(/deploymentId:\s*['"]([^'"]+)['"]/) || [])[1];
+      var boot = (s.match(/['"](https:\/\/[^'"]+genesys\.min\.js)['"]/) || [])[1];
+      if (!env || !dep || !boot) { $('out').value = 'Code non reconnu : il doit contenir environment, deploymentId et l\'adresse genesys.min.js.'; return; }
+      var nom = $('nom').value.trim() || 'Nouveau widget';
+      var id = nom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      $('out').value = JSON.stringify({ id: id, nom: nom, environment: env, deploymentId: dep, bootstrapUrl: boot, envoyerLangueNavigateur: true }, null, 2);
+    };
+  }
+})();
+</script>
+</body>
+</html>

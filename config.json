@@ -1,0 +1,19 @@
+{
+  "siteParDefaut": "banque-fictiva",
+  "widgetParDefaut": "banque-fictiva-web",
+
+  "sites": [
+    { "id": "banque-fictiva", "nom": "Banque Fictiva", "fichier": "sites/banque-fictiva.html" }
+  ],
+
+  "widgets": [
+    {
+      "id": "banque-fictiva-web",
+      "nom": "Banque Fictiva Web",
+      "environment": "prod-euc2",
+      "deploymentId": "5d2868d2-b219-4bfa-9d5a-f4fc5626eea2",
+      "bootstrapUrl": "https://apps.euc2.pure.cloud/genesys-bootstrap/genesys.min.js",
+      "envoyerLangueNavigateur": true
+    }
+  ]
+}
